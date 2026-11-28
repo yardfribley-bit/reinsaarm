@@ -8,11 +8,11 @@ reinsaarm 0.1.0 — runtime security for coding agents
 Usage:
   reinsaarm init [--home DIR]
   reinsaarm run [--home DIR] [--socket PATH] [--web ADDR] [--egress ADDR]
-  reinsaarm hook --client claude-code|codex|gemini|codebuddy|workbuddy
+  reinsaarm hook --client claude-code|codex|gemini|codebuddy|workbuddy|trae
   reinsaarm install-hooks <client> [--scope project|user] [--dest DIR] [--trust]
                         [--config-dir DIR]   (workbuddy --scope user)
   reinsaarm doctor [--client codex|workbuddy] [--dest DIR]
-  reinsaarm console [--addr 127.0.0.1:8787] [--dest DIR]
+  reinsaarm console [--addr 127.0.0.1:8787] [--dest DIR] [--observer-ip IP]
   reinsaarm decide --tool NAME [--command CMD] [--path PATH] [--cwd DIR]
   reinsaarm policy test [--kind K] [--path P] [--url U] [--server S --tool T]
                         [--args JSON] [--agent A] [--json PAYLOAD|-] [command...]
@@ -36,7 +36,8 @@ State lives in `$REINSAARM_HOME` or `~/.reinsaarm`. `init` creates that director
 - `config.yaml` key `record_full_prompts: true` stores whole prompts (masked, ≤8000 characters) instead of a 240-character summary.
 - `install-hooks workbuddy` writes a `PreToolUse` entry with matcher `*` and a 15 s timeout. Project scope writes `<dest>/.codebuddy/settings.json` (WorkBuddy reads project hooks there). `--scope user` writes `<data folder>/settings.json` for `--config-dir`, else `$WORKBUDDY_CONFIG_DIR`, else every existing `~/.workbuddy-ai` (WorkBuddy AI) and `~/.workbuddy` (WorkBuddy). A running session often re-reads hooks on its own; a new task is still the reliable way to be sure they are loaded, and `/hooks` review may still appear.
 - `doctor --client workbuddy [--dest DIR] [--config-dir DIR] [--home STATE]` reads the project and user WorkBuddy settings files and reports: whether the ReinsAARM hook is there, whether its matcher covers every tool, `disableAllHooks` / `allowManagedHooksOnly`, other `PreToolUse` hooks that also run, a missing hook binary (WorkBuddy would treat its exit 127 as allow), and whether the sidecar socket answers. It changes nothing.
-- `console` listens on `127.0.0.1:8787` by default. Open http://127.0.0.1:8787/ on this machine. A loopback client does not need a token or a login prompt, and the process prints that bare URL. A random token is still generated. A client that is not on loopback must send it as the `token` query parameter or the `reinsaarm_token` cookie. If the process is bound to an address that is not loopback, every client needs the token; binding to such an address is rejected. While the listener is loopback-only, any local process can open the page. Local use does not depend on a token file. `--dest` is the project used for the Codex trust pills.
+- `console` listens on `127.0.0.1:8787` by default. A loopback client can open the printed URL directly. `--observer-ip` enables the same console in read-only mode on a specific private IPv4 listen address. For example, `reinsaarm console --addr 192.168.1.39:8787 --observer-ip 192.168.1.11` serves the console over HTTP to that one LAN client. Audit verification and policy simulation are available. Approval changes and policy writes require the local console. `--dest` specifies the project used for the Codex trust checks.
+- In a trusted TRAE desktop project, point the command in `.trae/hooks.json` at `reinsaarm hook --client trae` and enable `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, and `Stop`. These hooks record observations and leave execution decisions to TRAE.
 - `run --web` is a separate loopback decision view on the sidecar, not the console UI. `run --egress` starts the optional egress proxy. `run --no-sensor` disables the Linux `/proc` credential-fd scan.
 - `approve` accepts flags before or after the id. A grant allows the next identical call once. The command also appends an `approval.granted` receipt.
 - `bench` measures the in-process rule path against the embedded remit and fails if p99 is not under 1ms.
@@ -56,6 +57,6 @@ Evaluates one input against the current profile and prints the decision (`ALLOW`
 
 Other flags: `--agent codex|claude-code|gemini|codebuddy|workbuddy` also shows what that agent's hook enforces (Codex and Gemini turn `STEP_UP` into `DENY`; WorkBuddy keeps it as `ask`). With `--agent workbuddy --json`, a `DeferExecuteTool` payload is evaluated as the tool it wraps. `--cwd` sets the workspace (default: the current directory). `--profile FILE` tests a profile other than the one in the state directory; with no state directory the built-in profile is used. A gray-zone result never calls the judge; the output says so.
 
-The console exposes the same evaluation as `POST /api/policy/test` (`Content-Type: application/json`, same fields as JSON: `command`, `kind`, `paths`, `url`, `server`, `tool`, `args`, `agent`, `payload`, `cwd`). A loopback client does not send a token; any other client still must. The policy page has the same test box.
+The console exposes the same evaluation as `POST /api/policy/test` (`Content-Type: application/json`, same fields as JSON: `command`, `kind`, `paths`, `url`, `server`, `tool`, `args`, `agent`, `payload`, `cwd`). The policy page has the same test box in both the local console and the LAN observer console.
 
 Hook field notes are in [hooks.md](hooks.md). The Codex 0.151 live run is in [acceptance/2026-11-15-codex-0.151.md](acceptance/2026-11-15-codex-0.151.md).

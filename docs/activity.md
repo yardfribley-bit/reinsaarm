@@ -65,6 +65,7 @@ Checked on 2026-11-15.
 | Claude Code | the WorkBuddy set | Structured `tool_response` (Bash `stdout` / `stderr`), `duration_ms`, failure `error` with `Exit code N` first line | code.claude.com/docs/en/hooks |
 | Gemini CLI | `AfterTool`, `SessionStart`, `SessionEnd`, `BeforeAgent`, `AfterAgent` | `tool_response.llmContent` / `returnDisplay` / `error`; no tool id | geminicli.com/docs/hooks/reference |
 | CodeBuddy (IDE) | `PostToolUse`, `SessionStart`, `SessionEnd`, `UserPromptSubmit`, `Stop` | as WorkBuddy | CodeBuddy Code hooks reference bundled with WorkBuddy; the IDE itself was not checked |
+| TRAE | `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `Stop` | Observation only. `PreToolUse` is recorded as `OBSERVE` and is not enforced; it is paired with `PostToolUse` by `tool_use_id`. `RunCommand` is classified as `shell`. `tool_response` has no guaranteed status field, so `success` stays unknown unless an explicit exit or error is present. Account and workspace metadata are not forwarded. | docs.trae.cn/ide_hook-configuration-reference; configure `.trae/hooks.json` (no `install-hooks trae`) |
 
 Codex notes: `UserPromptSubmit` and `Stop` take no matcher, so none is
 written (it would not be part of the trust hash). `SessionEnd` is written with
@@ -202,7 +203,7 @@ sometimes timestamped) before `SessionStart`; receipt `seq` is unchanged.
 
 ### API
 
-While the console is bound only to loopback, a request from a loopback address (`127.0.0.1`, the rest of `127.0.0.0/8`, or `::1`) does not need a token. Any other client still needs the console token. There is no login page.
+While the console is bound only to loopback, a request from a loopback address (`127.0.0.1`, the rest of `127.0.0.0/8`, or `::1`) does not need a token. Any other client still needs the console token, except an `--observer-ip` listener, which is tokenless and read-only for that one private IPv4 client (`POST /api/audit/verify` and `POST /api/policy/test` are allowed; approval and policy writes are not). There is no login page.
 
 - `GET /api/sessions` — each session adds `turns`, `status` (running /
   turn_done / ended / idle / decisions_only), `model`, `source`,

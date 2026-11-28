@@ -6,7 +6,7 @@
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 ![Codex 0.151 live-tested](https://img.shields.io/badge/Codex_0.151-live--tested-2ea44f)
 
-A local sidecar and pre-tool hook for OpenAI Codex CLI, Claude Code, Gemini CLI, and Tencent WorkBuddy / CodeBuddy. Before a tool runs, ReinsAARM decides **allow**, **deny**, **modify**, **approve** (`STEP_UP`), or **defer**, and appends a hash-chained, Ed25519-signed receipt. This is a developer-agent edition. It is not a general multi-framework SDK, and it does not share code with AgentReins.
+A local sidecar and pre-tool hook for OpenAI Codex CLI, Claude Code, Gemini CLI, and Tencent WorkBuddy / CodeBuddy, and an observation hook for TRAE. Before a tool runs, ReinsAARM decides **allow**, **deny**, **modify**, **approve** (`STEP_UP`), or **defer**, and appends a hash-chained, Ed25519-signed receipt. TRAE hooks are recorded only; they do not enforce those decisions. This is a developer-agent edition. It is not a general multi-framework SDK, and it does not share code with AgentReins.
 
 ![ReinsAARM console live stream after a one-time approval was consumed](docs/acceptance/img/2026-11-15/05c-consumed-stream.png)
 
@@ -31,6 +31,7 @@ The design follows CSA Autonomous Action Runtime Management (AARM) v1.0 Core req
 | Gemini CLI | `BeforeTool` | No `ask`. Enforced as `DENY` plus an approval id. | Adapter only. Same date, not run inside the CLI. |
 | CodeBuddy (IDE) | `PreToolUse` | `permissionDecision: "ask"` | Adapter only. Public docs confirm the hook; not run in a live IDE. The in-process SDK is not embedded. |
 | WorkBuddy / WorkBuddy AI (desktop) | `PreToolUse` (`--client workbuddy`) | `permissionDecision: "ask"` | Partly. Hook schema read from the CLI bundled in WorkBuddy 5.5.6 and WorkBuddy AI 5.9.4; the installed hook, sidecar, receipts and fail-closed exit were run on macOS with WorkBuddy-shaped payloads. A WorkBuddy session driving the hook was **not** run: the bundled CLI needs its own `/login`. |
+| TRAE (desktop) | `PreToolUse` and activity hooks (`--client trae`) | Not enforced. Recorded as `OBSERVE`. | Adapter only. Events taken from docs.trae.cn; unit-tested, not run inside a live TRAE session. There is no `install-hooks trae`; point `.trae/hooks.json` at `reinsaarm hook --client trae`. |
 
 The receipt keeps the policy decision (`STEP_UP`) in `decision` and stores what the hook actually applied in `enforced_decision`. Hook field notes are in [docs/hooks.md](docs/hooks.md). The WorkBuddy and CodeBuddy findings are in [docs/workbuddy.md](docs/workbuddy.md).
 
@@ -67,7 +68,7 @@ reinsaarm init
 reinsaarm run
 ```
 
-`reinsaarm console` (alias `ui`) serves the local UI on `127.0.0.1` only. Open it at http://127.0.0.1:8787/. While the process is bound only to loopback, that page needs no token in the URL and shows no login prompt. The process prints that URL. A random token still exists for a client that is not on loopback; local use does not depend on it or on a token file. Static files are embedded; there is no CDN. Approving or denying in the UI takes the same path as `reinsaarm approve` and appends an `approval.granted` or `approval.denied` receipt.
+`reinsaarm console` (alias `ui`) serves the local UI on `127.0.0.1:8787` by default. Open it at http://127.0.0.1:8787/. While the process is bound only to loopback, that page needs no token in the URL and shows no login prompt. The process prints that URL. A random token still exists for a client that is not on loopback; local use does not depend on it or on a token file. `--observer-ip` can bind a private IPv4 address and give that one LAN client a tokenless, read-only console (audit verification and policy simulation only; approvals and policy writes stay on the local console). Static files are embedded; there is no CDN. Approving or denying in the local UI takes the same path as `reinsaarm approve` and appends an `approval.granted` or `approval.denied` receipt.
 
 State lives in `$REINSAARM_HOME` or `~/.reinsaarm`. Then `reinsaarm audit tail` and `reinsaarm audit verify`.
 
@@ -144,7 +145,7 @@ An optional judge speaks the OpenAI-compatible `POST /chat/completions` API. It 
 
 This is early **0.1.0**. Read these before you rely on it.
 
-- The console listens on loopback (`127.0.0.1:8787` by default). Open it at http://127.0.0.1:8787/. A request from a loopback address (`127.0.0.1`, the rest of `127.0.0.0/8`, or `::1`) skips the token while the process is bound only to loopback, so there is no login prompt. The tradeoff is that any process on this machine can open the page and call the API, including approvals. A request that is not from loopback still needs the random token (query parameter or `reinsaarm_token` cookie). Binding to a non-loopback address is rejected. The process prints the bare URL.
+- The console listens on loopback (`127.0.0.1:8787` by default). Open it at http://127.0.0.1:8787/. A request from a loopback address (`127.0.0.1`, the rest of `127.0.0.0/8`, or `::1`) skips the token while the process is bound only to loopback, so there is no login prompt. The tradeoff is that any process on this machine can open the page and call the API, including approvals. A request that is not from loopback still needs the random token (query parameter or `reinsaarm_token` cookie), unless you pass `--observer-ip`. That flag is the only way to bind a non-loopback address: the listen address must be a private IPv4 address with a fixed port, and only that one private IPv4 client may use the console, in read-only mode, over HTTP, with no token. Approval and policy writes are rejected there. The process prints the bare URL.
 - Codex has no `ask`, so `STEP_UP` is enforced as `DENY` plus an approval id. Gemini is the same. Claude Code, CodeBuddy, and WorkBuddy project `STEP_UP` as `ask`. WorkBuddy auto-denies an `ask` in headless `-p` runs.
 - A missing hook binary (exit 127), a hook that never starts, a timeout, or a status the CLI does not treat as a block fails open. Claude Code fails closed only when `onFailure` is `block` (documented for v2.1.295+).
 - A confirmation clicked inside Claude Code is not written back into the hash chain. The bound approval is `reinsaarm approve`.
@@ -167,11 +168,11 @@ See [docs/cli.md](docs/cli.md) for flags and notes. The binary's usage is:
 ```
 reinsaarm init [--home DIR]
 reinsaarm run [--home DIR] [--socket PATH] [--web ADDR] [--egress ADDR]
-reinsaarm hook --client claude-code|codex|gemini|codebuddy|workbuddy
+reinsaarm hook --client claude-code|codex|gemini|codebuddy|workbuddy|trae
 reinsaarm install-hooks <client> [--scope project|user] [--dest DIR] [--trust]
                       [--config-dir DIR]   (workbuddy --scope user)
 reinsaarm doctor [--client codex|workbuddy] [--dest DIR]
-reinsaarm console [--addr 127.0.0.1:8787] [--dest DIR]
+reinsaarm console [--addr 127.0.0.1:8787] [--dest DIR] [--observer-ip IP]
 reinsaarm decide --tool NAME [--command CMD] [--path PATH] [--cwd DIR]
 reinsaarm policy test [--kind K] [--path P] [--url U] [--server S --tool T]
                       [--args JSON] [--agent A] [--json PAYLOAD|-] [command...]

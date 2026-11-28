@@ -81,11 +81,11 @@ func usage() {
 Usage:
   reinsaarm init [--home DIR]
   reinsaarm run [--home DIR] [--socket PATH] [--web ADDR] [--egress ADDR]
-  reinsaarm hook --client claude-code|codex|gemini|codebuddy|workbuddy
+  reinsaarm hook --client claude-code|codex|gemini|codebuddy|workbuddy|trae
   reinsaarm install-hooks <client> [--scope project|user] [--dest DIR] [--trust]
                         [--config-dir DIR]   (workbuddy --scope user)
   reinsaarm doctor [--client codex|workbuddy] [--dest DIR]
-  reinsaarm console [--addr 127.0.0.1:8787] [--dest DIR]
+  reinsaarm console [--addr 127.0.0.1:8787] [--dest DIR] [--observer-ip IP]
   reinsaarm decide --tool NAME [--command CMD] [--path PATH] [--cwd DIR]
   reinsaarm policy test [--kind K] [--path P] [--url U] [--server S --tool T]
                         [--args JSON] [--agent A] [--json PAYLOAD|-] [command...]
@@ -200,10 +200,14 @@ func cmdRun(args []string) error {
 
 func cmdHook(args []string) error {
 	fs := newFlag("hook")
-	client := fs.String("client", "", "claude-code, codex, gemini, codebuddy, or workbuddy")
+	client := fs.String("client", "", "claude-code, codex, gemini, codebuddy, workbuddy, or trae (observation only)")
 	home := fs.String("home", "", "state directory")
 	socket := fs.String("socket", "", "unix socket")
 	if err := fs.Parse(args); err != nil {
+		if *client == hooks.ClientTrae {
+			fmt.Fprintln(os.Stderr, "reinsaarm: observe:", err)
+			return nil
+		}
 		exitHook(*client, err.Error())
 	}
 	if *client == "" {
@@ -211,7 +215,15 @@ func cmdHook(args []string) error {
 	}
 	raw, err := io.ReadAll(io.LimitReader(os.Stdin, 8<<20))
 	if err != nil {
+		if *client == hooks.ClientTrae {
+			fmt.Fprintln(os.Stderr, "reinsaarm: observe:", err)
+			return nil
+		}
 		exitHook(*client, err.Error())
+	}
+	if *client == hooks.ClientTrae {
+		observeHook(*client, *home, *socket, raw)
+		return nil
 	}
 	// Observation events (PostToolUse, SessionStart, UserPromptSubmit, Stop,
 	// ...) are recorded and never block: exit 0 with neutral output, even
@@ -429,7 +441,8 @@ func codexConfigDir() string {
 func cmdConsole(args []string) error {
 	fs := newFlag("console")
 	home := fs.String("home", "", "state directory")
-	addr := fs.String("addr", "127.0.0.1:8787", "loopback listen address")
+	addr := fs.String("addr", "127.0.0.1:8787", "listen address (loopback by default)")
+	observerIP := fs.String("observer-ip", "", "allow one private LAN IP to use a read-only console on a private bind address")
 	dest := fs.String("dest", "", "project directory for Codex trust checks")
 	if err := parseFlags(fs, args); err != nil {
 		return err
@@ -449,7 +462,7 @@ func cmdConsole(args []string) error {
 		Addr: *addr, AuditPath: cfg.AuditLog, ApprovalPath: cfg.Approvals,
 		ProfilePath: cfg.Profile, IdentityKey: cfg.IdentityKey, ChainID: cfg.ChainID,
 		AgentID: cfg.AgentID, Socket: cfg.Socket, Project: project, CodexHome: codexConfigDir(),
-		Home: cfg.DeveloperHome,
+		Home: cfg.DeveloperHome, ObserverIP: *observerIP,
 	})
 	if err != nil {
 		return err

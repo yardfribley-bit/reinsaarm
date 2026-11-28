@@ -1,6 +1,7 @@
 package daemon
 
 import (
+	"strings"
 	"time"
 
 	"github.com/yardfribley-bit/reinsaarm/internal/activity"
@@ -17,11 +18,16 @@ import (
 func (s *Server) Observe(req hooks.Request) hooks.Response {
 	start := time.Now()
 	resp := hooks.Response{
-		Schema: "reinsaarm.observe.v1", Decision: string(decision.Observe),
+		Schema: hooks.SchemaObserve, Decision: string(decision.Observe),
 		Enforced: string(decision.Observe), Tier: "T0", RuleIDs: []string{},
 	}
+	traePreTool := req.Client == hooks.ClientTrae && req.Event == "PreToolUse" && req.Tool != ""
 	evType, ok := activity.Type(req.Event)
-	if !ok {
+	if traePreTool {
+		// Reuse the existing timeline slot for the pre-tool receipt. The
+		// receipt records OBSERVE, and no policy evaluation takes place.
+		evType = "action.decision"
+	} else if !ok {
 		resp.Reason = "event not recorded: " + req.Event
 		return resp
 	}
@@ -56,8 +62,15 @@ func (s *Server) Observe(req hooks.Request) hooks.Response {
 		TS:               time.Now().UTC().Format(time.RFC3339Nano),
 	}
 	var paths []string
-	if evType == activity.TypeToolResult {
-		action := actionFrom(req)
+	if traePreTool || evType == activity.TypeToolResult {
+		call := CallFrom(req)
+		if req.Client == hooks.ClientTrae && strings.EqualFold(call.Tool, "RunCommand") {
+			call.Tool = "shell"
+		}
+		action := normalize.Action(call)
+		if call.Tool != req.Tool {
+			action.Tool = req.Tool
+		}
 		rec.Tool = action.Tool
 		rec.Kind = action.Kind
 		rec.ActionDigest = redact.Digest(action.Tool, normalize.HashCommand(action), action.Paths, action.Hosts)
@@ -69,6 +82,10 @@ func (s *Server) Observe(req hooks.Request) hooks.Response {
 				paths = rec.Resources.Paths
 			}
 		}
+		if traePreTool {
+			preview, query, truncated := activity.ArgsPreview(action.Kind, action.Command, req.Input, s.cfg.ArgsPreview)
+			rec.Activity = &ledger.Activity{Hook: req.Event, ArgsPreview: preview, Query: query, Truncated: truncated}
+		}
 	} else {
 		rec.Tool = req.Event
 		rec.Kind = "session"
@@ -78,7 +95,9 @@ func (s *Server) Observe(req hooks.Request) hooks.Response {
 			payload["turn_id"] = req.TurnID
 		}
 	}
-	rec.Activity = activity.BuildFor(req.Client, req.Event, rec.Kind, payload, paths, s.activityOptions())
+	if rec.Activity == nil {
+		rec.Activity = activity.BuildFor(req.Client, req.Event, rec.Kind, payload, paths, s.activityOptions())
+	}
 	if rec.Activity != nil && len(rec.Activity.Thinking) > 0 {
 		rec.Activity.Thinking = s.takeNewThinking(req.Client, req.SessionID, req.TurnID, rec.Activity.Thinking)
 	}
@@ -92,13 +111,20 @@ func (s *Server) Observe(req hooks.Request) hooks.Response {
 			}
 		}
 	}
-	rec.Reason = summary(evType, rec.Activity)
+	if traePreTool {
+		rec.Reason = "tool requested"
+	} else {
+		rec.Reason = summary(evType, rec.Activity)
+	}
 	rec.LatencyUS = time.Since(start).Microseconds()
 	written, err := s.led.Append(rec)
 	if err != nil {
 		resp.Degraded = true
 		resp.Reason = "audit append failed"
 		return resp
+	}
+	if traePreTool {
+		s.rememberCall(callKey(req.Client, req.SessionID, req.ToolUseID, rec.ActionDigest), written.Seq)
 	}
 	resp.ReceiptSeq = written.Seq
 	resp.ReceiptHash = written.ReceiptHash

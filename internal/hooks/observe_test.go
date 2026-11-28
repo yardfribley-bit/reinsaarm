@@ -42,3 +42,26 @@ func TestObserveRequestClips(t *testing.T) {
 		t.Fatalf("not clipped: %d", len(got))
 	}
 }
+
+func TestTraeObservationKeepsOnlyActivityPayload(t *testing.T) {
+	for _, event := range []string{"SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "Stop"} {
+		if !Observes(ClientTrae, event) {
+			t.Fatalf("TRAE must observe %s", event)
+		}
+	}
+	if Observes(ClientTrae, "Notification") || len(NeutralOutput(ClientTrae)) != 0 {
+		t.Fatal("TRAE observer must be silent and accept only supported events")
+	}
+	req := ObserveRequest(ClientTrae, map[string]any{
+		"session_id": "trae-session", "turn_id": "turn-a", "cwd": "/project",
+		"hook_event_name": "PostToolUse", "tool_name": "RunCommand", "tool_use_id": "trae-call",
+		"tool_input": map[string]any{"command": "pwd"}, "tool_response": map[string]any{"exitCode": 0},
+		"email": "dev@example.com", "workspace_roots": []any{"/another-project"}, "transcript_path": "/other.jsonl",
+	})
+	if req.Schema != SchemaObserve || req.Event != "PostToolUse" || req.Client != ClientTrae || req.SessionID != "trae-session" || req.TurnID != "turn-a" || req.CWD != "/project" || req.Tool != "RunCommand" || req.ToolUseID != "trae-call" || req.Input["command"] != "pwd" {
+		t.Fatalf("wrong TRAE request: %+v", req)
+	}
+	if len(req.Payload) != 1 || req.Payload["tool_response"].(map[string]any)["exitCode"] != 0 {
+		t.Fatalf("unexpected forwarded TRAE payload: %+v", req.Payload)
+	}
+}

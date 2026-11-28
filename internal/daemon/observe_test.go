@@ -157,6 +157,50 @@ func TestObserveFullPromptFlag(t *testing.T) {
 	}
 }
 
+func TestObserveTraeToolPair(t *testing.T) {
+	srv := startServer(t, nil)
+	sock := srv.cfg.Socket
+	tool := func(event, call string) map[string]any {
+		return map[string]any{
+			"session_id": "trae-session", "turn_id": "turn-a", "cwd": "/project",
+			"hook_event_name": event, "tool_name": "RunCommand", "tool_use_id": call,
+			"tool_input": map[string]any{"command": "pwd"},
+		}
+	}
+	if r := observe(t, sock, hooks.ClientCodex, tool("PreToolUse", "unrecorded")); r.ReceiptSeq != 0 {
+		t.Fatalf("unrelated client pre-tool event recorded: %+v", r)
+	}
+	first := observe(t, sock, hooks.ClientTrae, tool("PreToolUse", "first"))
+	if first.Schema != hooks.SchemaObserve || first.Decision != "OBSERVE" || first.Enforced != "OBSERVE" || first.ReceiptSeq == 0 || first.ApprovalID != "" || len(first.RuleIDs) != 0 {
+		t.Fatalf("TRAE tool start did not remain observational: %+v", first)
+	}
+	post := tool("PostToolUse", "first")
+	post["tool_response"] = map[string]any{"output": "/project"}
+	observe(t, sock, hooks.ClientTrae, post)
+	second := observe(t, sock, hooks.ClientTrae, tool("PreToolUse", "second"))
+	post = tool("PostToolUse", "second")
+	post["tool_response"] = map[string]any{"exitCode": 1, "is_error": true, "error": "failed"}
+	observe(t, sock, hooks.ClientTrae, post)
+
+	recs, err := ledger.Tail(srv.cfg.AuditPath, 0)
+	if err != nil || len(recs) != 4 {
+		t.Fatalf("read TRAE ledger: receipts=%d error=%v", len(recs), err)
+	}
+	pre, result, failed := recs[0], recs[1], recs[3]
+	if pre.EventType != "action.decision" || pre.Decision != "OBSERVE" || pre.EnforcedDecision != "OBSERVE" || pre.Tool != "RunCommand" || pre.Kind != "shell" || pre.CommandPreview != "pwd" || pre.Activity.Hook != "PreToolUse" {
+		t.Fatalf("unexpected pre-tool receipt: %+v", pre)
+	}
+	if result.EventType != "tool.result" || result.RefSeq != first.ReceiptSeq || result.ActionDigest != pre.ActionDigest || result.Activity.Output != "/project" || result.Activity.Success != nil || result.Activity.DurationFrom != "hooks" {
+		t.Fatalf("unexpected paired result: %+v activity=%+v", result, result.Activity)
+	}
+	if failed.RefSeq != second.ReceiptSeq || failed.Activity.Success == nil || *failed.Activity.Success || failed.Activity.ExitCode == nil || *failed.Activity.ExitCode != 1 {
+		t.Fatalf("unexpected failed result: %+v activity=%+v", failed, failed.Activity)
+	}
+	if n, problem, err := ledger.Verify(srv.cfg.AuditPath, srv.cfg.PublicKey); err != nil || problem != nil || n != 4 {
+		t.Fatalf("verify TRAE ledger: n=%d problem=%+v error=%v", n, problem, err)
+	}
+}
+
 // WorkBuddy gives no duration and reuses the call_id as tool_use_id.
 func TestObserveWorkBuddyPairing(t *testing.T) {
 	srv := startServer(t, nil)

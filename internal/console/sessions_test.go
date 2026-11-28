@@ -107,6 +107,21 @@ func TestSessionsAPI(t *testing.T) {
 	}
 }
 
+func TestTraeSessionIncludesObservedToolPair(t *testing.T) {
+	recs := []ledger.Receipt{
+		{Seq: 1, Client: "trae", SessionID: "s1", EventType: "action.decision", Decision: "OBSERVE", Tool: "Read", ToolUseID: "call-a"},
+		{Seq: 2, Client: "trae", SessionID: "s1", EventType: "tool.result", RefSeq: 1, Tool: "Read", ToolUseID: "call-a"},
+	}
+	sessions := summarize(recs, "trae")
+	if len(sessions) != 1 || sessions[0].Tools != 1 {
+		t.Fatalf("unexpected TRAE sessions: %+v", sessions)
+	}
+	items := timeline(groupByKey(recs)["trae:s1"], "trae:s1")
+	if len(items) != 1 || items[0].Decision == nil || items[0].Result == nil {
+		t.Fatalf("unexpected TRAE timeline: %+v", items)
+	}
+}
+
 func getJSON(t *testing.T, u string, v any) {
 	t.Helper()
 	res, err := http.Get(u)

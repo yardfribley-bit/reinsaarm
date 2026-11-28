@@ -28,12 +28,14 @@ func IsDecisionEvent(name string) bool {
 //   - workbuddy: WorkBuddy AI 5.9.4 bundled CLI (convertToSdkInput,
 //     executePostToolUseHooks, SessionHookManager) and bundled docs/en/cli/hooks.md
 //   - codebuddy: the same CodeBuddy Code hooks reference bundled with WorkBuddy
+//   - trae: docs.trae.cn/ide_hook-configuration-reference
 var ObservedEvents = map[string][]string{
 	ClientCodex:     {"PostToolUse", "SessionStart", "SessionEnd", "UserPromptSubmit", "Stop"},
 	ClientClaude:    {"PostToolUse", "PostToolUseFailure", "SessionStart", "SessionEnd", "UserPromptSubmit", "Stop"},
 	ClientGemini:    {"AfterTool", "SessionStart", "SessionEnd", "BeforeAgent", "AfterAgent"},
 	ClientWorkBuddy: {"PostToolUse", "PostToolUseFailure", "SessionStart", "SessionEnd", "UserPromptSubmit", "Stop"},
 	ClientCodeBuddy: {"PostToolUse", "SessionStart", "SessionEnd", "UserPromptSubmit", "Stop"},
+	ClientTrae:      {"SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "Stop"},
 }
 
 // Observes reports whether client's hook records event.
@@ -126,6 +128,17 @@ func clip(v any, depth int) any {
 func ObserveRequest(client string, payload map[string]any) Request {
 	str := func(k string) string { s, _ := payload[k].(string); return s }
 	input, _ := payload["tool_input"].(map[string]any)
+	forwarded := payload
+	if client == ClientTrae {
+		// TRAE hook payloads can include account and workspace metadata.
+		// Forward only the fields used to build its activity summary.
+		forwarded = make(map[string]any)
+		for _, key := range []string{"source", "model", "prompt", "tool_response", "duration_ms", "last_assistant_message"} {
+			if value, ok := payload[key]; ok {
+				forwarded[key] = value
+			}
+		}
+	}
 	req := Request{
 		Schema:    SchemaObserve,
 		Client:    client,
@@ -136,7 +149,7 @@ func ObserveRequest(client string, payload map[string]any) Request {
 		ToolUseID: str("tool_use_id"),
 		TurnID:    str("turn_id"),
 		Event:     str("hook_event_name"),
-		Payload:   ClipPayload(payload),
+		Payload:   ClipPayload(forwarded),
 	}
 	if req.ToolUseID == "" {
 		req.ToolUseID = str("call_id")

@@ -1,7 +1,6 @@
 // Package console serves the local ReinsAARM web UI.
-// It binds to loopback and embeds its static files. A request from a loopback
-// address skips the random token while the process is bound only to loopback.
-// Any other client still has to present the token.
+// It embeds its static files and binds to loopback by default. An explicitly
+// configured LAN listener provides read-only access to one IPv4 peer.
 package console
 
 import (
@@ -17,6 +16,7 @@ import (
 	"io/fs"
 	"net"
 	"net/http"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"sort"
@@ -39,7 +39,10 @@ var staticFS embed.FS
 
 // Config is everything the UI reads. Paths come from the state directory.
 type Config struct {
-	Addr         string
+	Addr string
+	// ObserverIP enables read-only access from one private IPv4 address.
+	// Addr must also be a private IPv4 address with an explicit port.
+	ObserverIP   string
 	AuditPath    string
 	ApprovalPath string
 	ProfilePath  string
@@ -68,17 +71,14 @@ func New(cfg Config) (*Server, error) {
 	if cfg.Addr == "" {
 		cfg.Addr = "127.0.0.1:0"
 	}
-	if err := requireLoopback(cfg.Addr); err != nil && !strings.HasSuffix(cfg.Addr, ":0") {
+	if cfg.ObserverIP == "" {
+		if err := requireLoopback(cfg.Addr); err != nil {
+			return nil, err
+		}
+	} else if err := validateObserver(cfg.Addr, cfg.ObserverIP); err != nil {
 		return nil, err
 	}
-	host, _, err := net.SplitHostPort(cfg.Addr)
-	if err != nil {
-		return nil, err
-	}
-	if ip := net.ParseIP(host); ip == nil || !ip.IsLoopback() {
-		return nil, fmt.Errorf("console must bind to a loopback address, got %s", cfg.Addr)
-	}
-	if cfg.Token == "" {
+	if cfg.Token == "" && cfg.ObserverIP == "" {
 		var b [16]byte
 		if _, err := rand.Read(b[:]); err != nil {
 			return nil, err
@@ -94,17 +94,37 @@ func New(cfg Config) (*Server, error) {
 	return &Server{cfg: cfg, token: cfg.Token}, nil
 }
 
+func validateObserver(addr, observerIP string) error {
+	ip, err := netip.ParseAddr(observerIP)
+	if err != nil || !ip.Is4() || !ip.IsPrivate() {
+		return fmt.Errorf("console observer must be a private IPv4 address")
+	}
+	host, port, err := net.SplitHostPort(addr)
+	if err != nil {
+		return fmt.Errorf("console observer listen address: %w", err)
+	}
+	ip, err = netip.ParseAddr(host)
+	if err != nil || !ip.Is4() || !ip.IsPrivate() {
+		return fmt.Errorf("console observer must listen on a private IPv4 address")
+	}
+	n, err := strconv.Atoi(port)
+	if err != nil || n < 1 || n > 65535 || strconv.Itoa(n) != port {
+		return fmt.Errorf("console observer must listen on a fixed numeric port")
+	}
+	return nil
+}
+
 // Token is the secret for a client that is not on loopback.
 func (s *Server) Token() string { return s.token }
 
-// OpenURL is the address to print and open. A loopback-only listener has no
-// token in the URL. Any other listen address still includes the token.
+// OpenURL is the address to print and open. Loopback and observer listeners
+// do not include a token in the URL.
 func (s *Server) OpenURL(addr net.Addr) string {
 	hostport := s.cfg.Addr
 	if addr != nil && addr.String() != "" {
 		hostport = addr.String()
 	}
-	if bindIsLoopbackOnly(s.cfg.Addr) && bindIsLoopbackOnly(hostport) {
+	if s.cfg.ObserverIP != "" || (bindIsLoopbackOnly(s.cfg.Addr) && bindIsLoopbackOnly(hostport)) {
 		return "http://" + hostport + "/"
 	}
 	return "http://" + hostport + "/?token=" + s.token
@@ -132,7 +152,14 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/api/sessions", s.sessions)
 	mux.HandleFunc("/api/sessions/", s.sessionDetail)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !s.authorized(w, r) {
+		if s.cfg.ObserverIP != "" {
+			if !s.observerAllowed(r) {
+				http.Error(w, "reinsaarm: observer access forbidden", http.StatusForbidden)
+				return
+			}
+			w.Header().Set("Cross-Origin-Resource-Policy", "same-origin")
+			w.Header().Set("Content-Security-Policy", "frame-ancestors 'none'")
+		} else if !s.authorized(w, r) {
 			http.Error(w, "reinsaarm: missing or invalid token", http.StatusUnauthorized)
 			return
 		}
@@ -140,10 +167,12 @@ func (s *Server) Handler() http.Handler {
 	})
 }
 
-// Listen binds the loopback address. Addr may use port 0.
+// Listen binds the configured address. Only loopback may use port 0.
 func (s *Server) Listen() (net.Listener, error) {
-	if err := requireLoopback(s.cfg.Addr); err != nil {
-		return nil, err
+	if s.cfg.ObserverIP == "" {
+		if err := requireLoopback(s.cfg.Addr); err != nil {
+			return nil, err
+		}
 	}
 	return net.Listen("tcp", s.cfg.Addr)
 }
@@ -160,6 +189,35 @@ func (s *Server) Serve(ctx context.Context, ln net.Listener) error {
 		return nil
 	}
 	return err
+}
+
+func (s *Server) observerAllowed(r *http.Request) bool {
+	peer, err := netip.ParseAddrPort(r.RemoteAddr)
+	if err != nil || peer.Addr().Unmap().String() != s.cfg.ObserverIP {
+		return false
+	}
+	// Browsers omit the default HTTP port in the Host header.
+	if r.Host != s.cfg.Addr && r.Host+":80" != s.cfg.Addr {
+		return false
+	}
+	// A link from another app may navigate the top-level document. Its
+	// embedded resources and API requests still require a same-origin context.
+	topLevel := r.Method == http.MethodGet && r.URL.Path == "/" &&
+		r.Header.Get("Sec-Fetch-Mode") == "navigate" && r.Header.Get("Sec-Fetch-Dest") == "document"
+	if site := r.Header.Get("Sec-Fetch-Site"); !topLevel && site != "" && site != "same-origin" && site != "none" {
+		return false
+	}
+	if origin := r.Header.Get("Origin"); origin != "" && origin != "http://"+r.Host {
+		return false
+	}
+	switch r.Method {
+	case http.MethodGet, http.MethodHead:
+		return true
+	case http.MethodPost:
+		return r.URL.Path == "/api/audit/verify" || r.URL.Path == "/api/policy/test"
+	default:
+		return false
+	}
 }
 
 func (s *Server) authorized(w http.ResponseWriter, r *http.Request) bool {
@@ -292,6 +350,7 @@ func (s *Server) status() map[string]any {
 		"audit_ok":       auditOK,
 		"pending":        len(pending),
 		"untrusted":      hook != "trusted" || project != "trusted",
+		"readonly":       s.cfg.ObserverIP != "",
 	}
 }
 
@@ -464,6 +523,7 @@ func (s *Server) policyView(w http.ResponseWriter, r *http.Request) {
 			{"client": "Gemini CLI", "allow": "decision allow", "step_up": "deny + 审批号", "note": "非 0/2 退出码会放行"},
 			{"client": "CodeBuddy", "allow": "permissionDecision allow", "step_up": "ask", "note": "改写字段是 modifiedInput"},
 			{"client": "WorkBuddy", "allow": "空 stdout，退出码 0（保留 WorkBuddy 自己的确认）", "step_up": "ask", "note": "deny 不带 continue:false；改写同时写 updatedInput/modifiedInput；拆包 DeferExecuteTool"},
+			{"client": "TRAE", "allow": "空 stdout，退出码 0（只记录）", "step_up": "不拦截", "note": "观察模式：PreToolUse 记为 OBSERVE，执行决定留给 TRAE"},
 		},
 	})
 }

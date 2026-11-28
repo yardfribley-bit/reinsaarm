@@ -67,9 +67,15 @@ Docs: <https://geminicli.com/docs/hooks/reference/> (page last-updated line: Apr
 
 See [workbuddy.md](workbuddy.md). Short version: the CodeBuddy IDE settings hook is real, looks like Claude Code, and documents `modifiedInput`. WorkBuddy has its own adapter (`--client workbuddy`): it embeds the CodeBuddy Code CLI, whose PreToolUse result reads `updatedInput` (the adapter sends both), treats `continue: false` as "end the whole turn" (the adapter never sends it), and wraps deferred and MCP tools in `DeferExecuteTool` (unwrapped before policy). Tencent docs say hooks are snapshotted at session start and that an external edit needs `/hooks` review; a live WorkBuddy AI 5.9.4 desktop session on 2026-11-15 re-read a user-level `settings.json` change within about four minutes, with no new task, no restart, and no review seen. A new task is still the reliable way to be sure hooks are loaded. `/hooks` review may still appear.
 
+## TRAE
+
+Docs: <https://docs.trae.cn/ide_hook-configuration-reference>.
+
+TRAE is observation only. `reinsaarm hook --client trae` records `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, and `Stop`, and always exits 0 with no stdout, including when the sidecar is down or the payload is odd. Execution decisions stay with TRAE. There is no `install-hooks trae`; in a trusted TRAE desktop project, point the command in `.trae/hooks.json` at `reinsaarm hook --client trae`. Hook payloads may include account and workspace metadata; only the fields used to build the activity summary are forwarded to the sidecar. `RunCommand` is classified as `shell`.
+
 ## Activity events
 
-`PostToolUse`, `SessionStart`, `SessionEnd`, `UserPromptSubmit`, `Stop` (and each CLI's equivalents) are recorded, never enforced. The hook dispatches on `hook_event_name`: `PreToolUse`, `BeforeTool`, or no event name take the decision path above; everything else is observed and exits 0. Field sources and per-agent details are in [activity.md](activity.md).
+`PostToolUse`, `SessionStart`, `SessionEnd`, `UserPromptSubmit`, `Stop` (and each CLI's equivalents) are recorded, never enforced. The hook dispatches on `hook_event_name`: `PreToolUse`, `BeforeTool`, or no event name take the decision path above, except for `--client trae`, whose `PreToolUse` is observed and never enforced; everything else is observed and exits 0. Field sources and per-agent details are in [activity.md](activity.md).
 
 None of these hook payloads include the model's reasoning. When `transcript_path` points at a session file under the developer home, the sidecar copies plaintext thinking that file already contains (Codex reasoning summary or raw text; WorkBuddy / Claude Code / CodeBuddy `thinking` blocks). Encrypted or redacted reasoning is left unread. Gemini CLI does not expose thinking on these hooks. See [activity.md](activity.md).
 
@@ -79,7 +85,7 @@ The hook forwards `tool_name`, `tool_input`, and (Gemini only) `mcp_context`. Th
 
 | Kind | Tool names accepted | Resources read from |
 |---|---|---|
-| `shell` | `Bash` (Claude, Codex, CodeBuddy CLI), `run_shell_command` (Gemini), `execute_command` (CodeBuddy IDE), `exec_command`, `shell`, `powershell` | `command`: paths and hosts from tokens, git subcommands |
+| `shell` | `Bash` (Claude, Codex, CodeBuddy CLI), `run_shell_command` (Gemini), `execute_command` (CodeBuddy IDE), `RunCommand` (TRAE), `exec_command`, `shell`, `powershell` | `command`: paths and hosts from tokens, git subcommands |
 | `file_read` | `Read`, `Glob`, `Grep`, `LS`, `read_file`, `read_many_files`, `glob`, `grep_search`, `search_file_content`, `list_directory`, `list_dir`, `list_files`, `search_content`, `search_file`, `view_image` | `file_path`, `path`, `paths`, `dir_path`, `notebook_path`, `target_file`, `absolute_path`, `include`, `include_pattern`, `glob`; `pattern` only for glob tools (a `Grep` pattern is a regex, not a path) |
 | `file_write` | `Write`, `write_file`, `write_to_file`, `create_file`, `delete_file` | same keys; file `content` is not scanned for hosts or paths |
 | `file_edit` | `Edit`, `MultiEdit`, `NotebookEdit`, `replace`, `replace_in_file`, `apply_patch` | same keys; for `apply_patch` only the patch header lines (`*** Update File:`, `*** Add File:`, `*** Delete File:`, `*** Move to:`, `+++ b/`, `--- a/`) |

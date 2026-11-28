@@ -16,6 +16,7 @@
 //     rawResponse. For Bash: exitCode, signal, interrupted, is_error, error
 //     (stderr, first 500 chars), no stdout. For Write: filePath, success.
 //     WorkBuddy also sends PostToolUseFailure with error and is_interrupt.
+//   - TRAE PostToolUse carries tool_response, with no guaranteed status field.
 package activity
 
 import (
@@ -25,6 +26,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/yardfribley-bit/reinsaarm/internal/hooks"
 	"github.com/yardfribley-bit/reinsaarm/internal/ledger"
 	"github.com/yardfribley-bit/reinsaarm/internal/redact"
 )
@@ -249,9 +251,9 @@ func toolResult(client, hook string, payload map[string]any, a *ledger.Activity,
 	// Claude Code, WorkBuddy, CodeBuddy, and Gemini fire this event only when
 	// the tool finished without a tool error. Codex fires it for any produced
 	// output, including a shell command that exited non-zero, and does not
-	// report the exit code, so Codex results without an explicit signal stay
-	// unknown.
-	if a.Success == nil && client != "codex" {
+	// report the exit code. Codex and TRAE results without an explicit
+	// status stay unknown.
+	if a.Success == nil && client != hooks.ClientCodex && client != hooks.ClientTrae {
 		t := true
 		a.Success = &t
 	}

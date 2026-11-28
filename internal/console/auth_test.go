@@ -5,8 +5,14 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/yardfribley-bit/reinsaarm/internal/identity"
+	"github.com/yardfribley-bit/reinsaarm/internal/ledger"
+	"github.com/yardfribley-bit/reinsaarm/internal/policy"
 )
 
 func TestLoopbackRequestSkipsToken(t *testing.T) {
@@ -105,6 +111,100 @@ func TestNonLoopbackBindStillRequiresToken(t *testing.T) {
 	u := srv.OpenURL(&net.TCPAddr{IP: net.IPv4(192, 0, 2, 10), Port: 8787})
 	if !strings.Contains(u, "token=") || !strings.Contains(u, srv.Token()) {
 		t.Fatal("non-loopback open URL must still carry the token")
+	}
+}
+
+func TestObserverBind(t *testing.T) {
+	for _, tc := range []struct{ addr, observer string }{
+		{"127.0.0.1:8787", "192.168.1.20"},
+		{"0.0.0.0:8787", "192.168.1.20"},
+		{"192.168.1.39:0", "192.168.1.20"},
+		{"192.168.1.39:65536", "192.168.1.20"},
+		{"[fd00::39]:8787", "192.168.1.20"},
+		{"192.168.1.39:8787", "192.168.1.0/24"},
+		{"192.168.1.39:8787", "203.0.113.5"},
+	} {
+		if _, err := New(Config{Addr: tc.addr, ObserverIP: tc.observer}); err == nil {
+			t.Errorf("accepted observer configuration %s from %s", tc.addr, tc.observer)
+		}
+	}
+	srv, err := New(Config{Addr: "192.168.1.39:8787", ObserverIP: "192.168.1.20"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := srv.OpenURL(nil); got != "http://192.168.1.39:8787/" || srv.Token() != "" {
+		t.Fatalf("expected tokenless observer URL, got %q", got)
+	}
+}
+
+func TestObserverAccess(t *testing.T) {
+	const address = "192.168.1.39:8787"
+	const observer = "192.168.1.20"
+	dir := t.TempDir()
+	profile := filepath.Join(dir, "profile.yaml")
+	if err := os.WriteFile(profile, policy.DefaultYAML(), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	key := filepath.Join(dir, "identity.key")
+	pub, priv, err := identity.LoadOrCreate(key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	audit := filepath.Join(dir, "audit.jsonl")
+	if _, err := ledger.Open(audit, "local", pub, priv); err != nil {
+		t.Fatal(err)
+	}
+	srv, err := New(Config{Addr: address, ObserverIP: observer, Token: "tok", ProfilePath: profile, IdentityKey: key, AuditPath: audit, Project: dir, Home: dir})
+	if err != nil {
+		t.Fatal(err)
+	}
+	handler := srv.Handler()
+	for _, tc := range []struct {
+		name, method, path string
+		peer, host         string
+		site, origin       string
+		mode, dest         string
+		status             int
+		body               string
+	}{
+		{name: "bootstrap is readonly", method: http.MethodGet, path: "/api/bootstrap", site: "same-origin", origin: "http://" + address, status: http.StatusOK, body: `"readonly":true`},
+		{name: "direct page", method: http.MethodGet, path: "/", site: "none", status: http.StatusOK, body: "实时流"},
+		{name: "top-level link", method: http.MethodGet, path: "/", site: "cross-site", mode: "navigate", dest: "document", status: http.StatusOK, body: "实时流"},
+		{name: "cross-site frame", method: http.MethodGet, path: "/", site: "cross-site", mode: "navigate", dest: "iframe", status: http.StatusForbidden},
+		{name: "head", method: http.MethodHead, path: "/", status: http.StatusOK},
+		{name: "audit verification", method: http.MethodPost, path: "/api/audit/verify", site: "same-origin", origin: "http://" + address, status: http.StatusOK, body: `"ok":true`},
+		{name: "policy simulation", method: http.MethodPost, path: "/api/policy/test", site: "same-origin", origin: "http://" + address, status: http.StatusOK, body: `"decision":"ALLOW"`},
+		{name: "wrong peer with token and forwarded headers", method: http.MethodGet, path: "/?token=tok", peer: "192.168.1.21", status: http.StatusForbidden},
+		{name: "wrong host", method: http.MethodGet, path: "/", host: "example.test:8787", status: http.StatusForbidden},
+		{name: "wrong port", method: http.MethodGet, path: "/", host: "192.168.1.39:8080", status: http.StatusForbidden},
+		{name: "other site", method: http.MethodGet, path: "/", site: "cross-site", status: http.StatusForbidden},
+		{name: "other origin scheme", method: http.MethodPost, path: "/api/audit/verify", origin: "https://" + address, status: http.StatusForbidden},
+		{name: "approval", method: http.MethodPost, path: "/api/approvals/abc/approve", status: http.StatusForbidden},
+		{name: "policy edit", method: http.MethodPost, path: "/api/policy/mcp-rules", status: http.StatusForbidden},
+		{name: "unlisted method", method: http.MethodPut, path: "/api/audit/verify", status: http.StatusForbidden},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			req := httptest.NewRequest(tc.method, "http://"+address+tc.path, strings.NewReader(`{"command":"printf example"}`))
+			req.RemoteAddr = observer + ":54321"
+			if tc.peer != "" {
+				req.RemoteAddr = tc.peer + ":54321"
+				req.Header.Set("X-Forwarded-For", observer)
+				req.Header.Set("Forwarded", "for="+observer)
+			}
+			if tc.host != "" {
+				req.Host = tc.host
+			}
+			req.Header.Set("Sec-Fetch-Site", tc.site)
+			req.Header.Set("Sec-Fetch-Mode", tc.mode)
+			req.Header.Set("Sec-Fetch-Dest", tc.dest)
+			req.Header.Set("Origin", tc.origin)
+			req.Header.Set("Content-Type", "application/json")
+			w := httptest.NewRecorder()
+			handler.ServeHTTP(w, req)
+			if w.Code != tc.status || !strings.Contains(w.Body.String(), tc.body) {
+				t.Fatalf("got status %d, expected %d and body containing %q", w.Code, tc.status, tc.body)
+			}
+		})
 	}
 }
 

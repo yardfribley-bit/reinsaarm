@@ -30,6 +30,7 @@ const (
 	// the CodeBuddy IDE docs in ways that matter; see renderWorkBuddy and
 	// docs/workbuddy.md.
 	ClientWorkBuddy = "workbuddy"
+	ClientTrae      = "trae"
 )
 
 // Input is the common subset of a pre-tool hook payload.

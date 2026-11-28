@@ -36,6 +36,12 @@ func (s *stubJudge) Evaluate(ctx context.Context, in judge.Input) (judge.Verdict
 func startServer(t *testing.T, mutate func(*Config)) *Server {
 	t.Helper()
 	dir := t.TempDir()
+	// macOS AF_UNIX paths cap at 103 bytes; t.TempDir() is often longer.
+	sockDir, err := os.MkdirTemp("", "rarm-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(sockDir) })
 	profile := filepath.Join(dir, "profile.yaml")
 	if err := os.WriteFile(profile, policy.DefaultYAML(), 0o644); err != nil {
 		t.Fatal(err)
@@ -45,7 +51,7 @@ func startServer(t *testing.T, mutate func(*Config)) *Server {
 		t.Fatal(err)
 	}
 	cfg := Config{
-		Socket:       filepath.Join(dir, "reinsaarm.sock"),
+		Socket:       filepath.Join(sockDir, "s.sock"),
 		ProfilePath:  profile,
 		AuditPath:    filepath.Join(dir, "audit.jsonl"),
 		ApprovalPath: filepath.Join(dir, "approvals.json"),

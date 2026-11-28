@@ -72,6 +72,13 @@
   .card, .panel { background: #12151a; border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-bottom: 10px; }
   .banner { background: var(--deny-bg); border: 1px solid #6a3034; color: #ffd7d9; border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; }
   .banner h2 { margin: 0 0 6px; color: var(--deny); font-size: 16px; }
+  .banner.readonly-banner { background: #2a2416; border-color: #6a5a2a; color: #f3e6c0; }
+  .banner.readonly-banner h2 { color: var(--gold); }
+  body.readonly [data-act],
+  body.readonly [data-delrule],
+  body.readonly [data-newrule],
+  body.readonly #nr-save,
+  body.readonly #mr-new { display: none !important; }
   .row-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
   .drawer { position: fixed; top: 0; right: 0; height: 100%; width: min(420px, 100%); background: #12151a; border-left: 1px solid var(--line2); padding: 22px; box-shadow: -20px 0 40px #0008; overflow: auto; }
   .muted { color: var(--muted); }
@@ -317,7 +324,7 @@ let detail = null;
 let sim = {kind: "shell", agent: "", main: "", server: "", tool: "", args: "", result: null, error: ""};
 
 function agentName(c) {
-  const m = {codex:"Codex", "claude-code":"Claude Code", gemini:"Gemini", codebuddy:"CodeBuddy", workbuddy:"WorkBuddy", reinsaarm:"系统", sensor:"系统", egress:"系统", demo:"系统"};
+  const m = {codex:"Codex", "claude-code":"Claude Code", gemini:"Gemini", codebuddy:"CodeBuddy", workbuddy:"WorkBuddy", trae:"TRAE", reinsaarm:"系统", sensor:"系统", egress:"系统", demo:"系统"};
   return m[c] || c || "系统";
 }
 function chip(d) {
@@ -357,6 +364,7 @@ async function api(path, opt) {
 }
 async function refresh() {
   boot = await api("/api/bootstrap");
+  document.body.classList.toggle("readonly", !!boot.readonly);
   const badge = $("#nav-badge");
   badge.hidden = !boot.pending;
   badge.textContent = boot.pending || "";
@@ -395,8 +403,10 @@ function setPill(el, ok, yes, no) {
   el.innerHTML = `<span class="dot"></span>${esc(ok ? yes : no)}`;
 }
 function banner() {
-  if (!boot.untrusted) return "";
-  return `<div class="banner"><h2>钩子未被信任，拦截未生效</h2>
+  const note = boot.readonly ? `<div class="banner readonly-banner"><h2>只读观察台</h2>
+    <p>可以查看会话、校验审计链、模拟策略。批准或修改策略请使用本机控制台。</p></div>` : "";
+  if (!boot.untrusted) return note;
+  return note + `<div class="banner"><h2>钩子未被信任，拦截未生效</h2>
     <p>Codex 在钩子或项目未信任时不会加载项目 <span class="mono">.codex/hooks.json</span>。</p>
     <p class="mono">${esc(boot.fix_command)}</p>
     <p class="mono">${esc(boot.hook_key || "")}</p>

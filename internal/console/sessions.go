@@ -63,7 +63,7 @@ type TimelineItem struct {
 func sessionKey(client, id string) string { return client + ":" + id }
 
 // agentClients are the clients whose receipts belong to a coding session.
-var agentClients = map[string]bool{"codex": true, "claude-code": true, "gemini": true, "codebuddy": true, "workbuddy": true}
+var agentClients = map[string]bool{"codex": true, "claude-code": true, "gemini": true, "codebuddy": true, "workbuddy": true, "trae": true}
 
 func (s *Server) sessions(w http.ResponseWriter, r *http.Request) {
 	recs, err := s.tail(sessionScan)

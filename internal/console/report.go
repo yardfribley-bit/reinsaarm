@@ -293,7 +293,7 @@ func joinSeqs(seqs []uint64) string {
 }
 
 func agentLabel(c string) string {
-	m := map[string]string{"codex": "Codex", "claude-code": "Claude Code", "gemini": "Gemini", "codebuddy": "CodeBuddy", "workbuddy": "WorkBuddy"}
+	m := map[string]string{"codex": "Codex", "claude-code": "Claude Code", "gemini": "Gemini", "codebuddy": "CodeBuddy", "workbuddy": "WorkBuddy", "trae": "TRAE"}
 	if v, ok := m[c]; ok {
 		return v
 	}
