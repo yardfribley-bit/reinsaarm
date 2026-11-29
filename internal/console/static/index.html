@@ -268,6 +268,81 @@
   .policy-new .simgrid { grid-template-columns: 1fr 1fr 1fr; }
   .audit-range { margin: 0 0 10px; }
   .tl.hl:before { background: var(--step); }
+  /* ---- 完整时间线 (timeline-first layout) ---- */
+  .content.tlpage { grid-template-columns: minmax(0, 1fr) 340px; align-items: start; }
+  .plat { margin-top: 14px; padding: 12px 4px 0; border-top: 1px solid var(--line); overflow-y: auto; min-height: 0; }
+  .plat h4 { margin: 0 6px 8px; font-size: 12px; color: var(--muted); font-weight: 600; letter-spacing: 0.04em; }
+  .mach { background: #12151a; border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; margin-bottom: 8px; }
+  .mach-h { display: flex; align-items: center; gap: 8px; }
+  .mach-h .os { width: 26px; height: 26px; border-radius: 7px; background: #1A2330; color: #8CB8F0; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .mach-h b { font-size: 13px; font-weight: 600; display: block; line-height: 1.2; }
+  .mach-h small { color: var(--muted); font-size: 11px; display: block; }
+  .online { margin-left: auto; font-size: 11px; display: inline-flex; align-items: center; gap: 5px; color: var(--allow); white-space: nowrap; }
+  .online.off { color: var(--deny); } .online.off .dot { background: var(--deny); }
+  .ag { display: flex; align-items: center; gap: 8px; width: 100%; background: transparent; border: 0; border-radius: 7px; padding: 6px 4px; margin-top: 4px; cursor: pointer; text-align: left; }
+  .ag:hover, .ag.on { background: #181c22; }
+  .ag .av { width: 22px; height: 22px; font-size: 10px; border-radius: 6px; }
+  .ag .nm { font-size: 12px; font-weight: 600; }
+  .ag .sub { font-size: 11px; color: var(--muted); display: block; line-height: 1.3; }
+  .ag .live { margin-left: auto; width: 7px; height: 7px; border-radius: 50%; background: var(--muted); flex-shrink: 0; }
+  .ag .live.run { background: var(--allow); box-shadow: 0 0 0 3px #12301F; }
+  .ag .live.open { background: var(--step); }
+  .plat .note { color: var(--muted); font-size: 11px; margin: 4px 6px 0; line-height: 1.45; }
+  .tl-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+  .tl-head h1 { margin: 0; font-size: 18px; }
+  .tl-head .meta { color: var(--muted); font-size: 12px; }
+  .tl-head select { margin-left: auto; max-width: 340px; background: #0b0c0f; border: 1px solid var(--line2); border-radius: 8px; padding: 5px 8px; font-size: 12px; }
+  .lf-pill { border: 1px solid #1d4a32; background: #10261a; color: var(--allow); border-radius: 8px; padding: 3px 9px; font-size: 12px; display: inline-flex; gap: 6px; align-items: center; }
+  .lf-pill.bad { border-color: #6a3034; background: var(--deny-bg); color: var(--deny); }
+  .lf-pill.warn { border-color: #4A3B14; background: var(--step-bg); color: var(--step); }
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 14px; }
+  .tabs button { background: transparent; border: 0; border-bottom: 2px solid transparent; padding: 8px 14px; color: var(--muted); cursor: pointer; }
+  .tabs button.on { color: var(--text); border-bottom-color: var(--gold); }
+  .flow { position: relative; padding-left: 26px; }
+  .flow:before { content: ""; position: absolute; left: 8px; top: 8px; bottom: 8px; width: 2px; background: #1d3b3a; }
+  .fc { position: relative; background: #12151a; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; }
+  .fc:before { content: ""; position: absolute; left: -23px; top: 17px; width: 10px; height: 10px; border-radius: 50%; background: #2FB8A6; box-shadow: 0 0 0 3px var(--bg); }
+  .fc.bad:before { background: var(--deny); } .fc.warn:before { background: var(--step); } .fc.quiet:before { background: var(--muted); }
+  .fc.pend { border-color: #4A3B14; }
+  .fc-h { display: flex; align-items: center; gap: 10px; }
+  .fc-h .ic { width: 22px; height: 22px; color: #C5CAD3; flex-shrink: 0; }
+  .fc-h b { font-size: 14px; font-weight: 650; }
+  .fc-h .t { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .fc-h .right { margin-left: auto; display: flex; gap: 6px; align-items: center; }
+  .fc .sub { color: var(--muted); font-size: 12px; margin: 4px 0 0 32px; word-break: break-word; }
+  .stages { margin: 10px 0 0 32px; display: grid; gap: 6px; }
+  .stage { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 10px; align-items: baseline; background: #0f1216; border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; font-size: 13px; }
+  .stage > .lb { color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: 0.04em; }
+  .stage .ln { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .stage .why { color: var(--muted); font-size: 12px; margin-top: 3px; word-break: break-word; }
+  .stage pre { white-space: pre-wrap; word-break: break-all; margin: 4px 0 0; color: #C5CAD3; font-size: 11px; max-height: 84px; overflow: auto; }
+  .stage .dur { margin-left: auto; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .stage.retry { border-color: #2a3550; background: #10141c; }
+  .stage.audit .row { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; padding: 2px 0; }
+  .stage.audit .row span:first-child { color: var(--muted); }
+  .chip.ok { color: var(--allow); background: var(--allow-bg); }
+  .chip.info { color: #8CB8F0; background: #142033; }
+  .chip.retry { color: #A9B8FF; background: #1B2140; }
+  .decide { display: flex; gap: 10px; margin-top: 8px; }
+  .decide .btn { flex: 1; padding: 9px 12px; font-size: 14px; font-weight: 650; display: inline-flex; justify-content: center; gap: 6px; }
+  .btn.allow { background: #12301F; color: var(--allow); border-color: #1d6a42; }
+  .btn.deny2 { background: var(--deny-bg); color: var(--deny); border-color: #7a3036; }
+  .apanel { position: sticky; top: 12px; }
+  .apanel h2 { font-size: 16px; margin: 0 0 12px; display: flex; align-items: center; gap: 8px; }
+  .apanel h2 .badge { font-size: 12px; background: var(--deny); color: #fff; }
+  .ap { background: #12151a; border: 1px solid var(--line2); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+  .ap-h { display: flex; align-items: center; gap: 8px; }
+  .ap-h b { font-size: 15px; } .ap-h .t { color: var(--muted); font-size: 12px; }
+  .ap-h .chip { margin-left: auto; }
+  .ap .tt { font-size: 15px; font-weight: 650; margin: 10px 0 6px; }
+  .ap .cmd { font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace; font-size: 12px; background: #0b0c0f; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; word-break: break-all; white-space: pre-wrap; }
+  .ap dl { display: grid; grid-template-columns: 64px 1fr; gap: 4px 8px; margin: 10px 0 0; font-size: 12px; }
+  .ap dt { color: var(--muted); } .ap dd { margin: 0; word-break: break-all; }
+  .ap .decide .btn { padding: 11px 12px; font-size: 15px; }
+  .ap .jump { background: transparent; border: 0; color: var(--gold); cursor: pointer; padding: 0; font-size: 12px; margin-top: 8px; }
+  .apanel .policy-note { color: var(--muted); font-size: 12px; display: flex; gap: 6px; align-items: flex-start; }
+  .tl-foot { color: var(--muted); font-size: 12px; margin: 10px 0 0 26px; }
+  body.readonly .decide { display: none !important; }
 </style>
 </head>
 <body>
@@ -275,13 +350,15 @@
   <aside>
     <div class="brand"><b>REINSAARM</b><span>运行时安全</span></div>
     <nav>
-      <button data-page="stream" class="active">实时流</button>
+      <button data-page="timeline" class="active">完整时间线</button>
+      <button data-page="stream">实时流</button>
       <button data-page="sessions">会话</button>
       <button data-page="approvals">审批 <span class="badge" id="nav-badge" hidden>0</span></button>
       <button data-page="audit">审计链</button>
       <button data-page="policy">策略</button>
       <button data-page="health">健康检查</button>
     </nav>
+    <div class="plat" id="plat"></div>
     <div class="foot">
       <div class="fr"><span>sidecar</span><strong id="foot-side">—</strong></div>
       <div class="fr"><span>延迟 p50</span><strong id="foot-lat" class="mono">—</strong></div>
@@ -300,11 +377,11 @@
 <script>
 const $ = (s, r=document) => r.querySelector(s);
 const view = $("#view");
-let page = "stream";
+let page = "timeline";
 let openId = "";
 function readHash() {
-  const parts = (location.hash.replace(/^#\/?/, "") || "stream").split("/");
-  page = parts[0] || "stream";
+  const parts = (location.hash.replace(/^#\/?/, "") || "timeline").split("/");
+  page = parts[0] || "timeline";
   openId = parts[1] || "";
   turnSel = Number(parts[2] || 0) || 0;
   if (page === "sessions" && parts[3]) drawerSeq = Number(parts[3]) || 0;
@@ -392,7 +469,9 @@ async function refresh() {
       sessions = (await api("/api/sessions")).sessions || [];
     }
   }
-  if (page === "stream" || page === "approvals") {
+  if (page === "timeline") await loadTimeline();
+  try { machines = (await api("/api/agents")).machines || []; } catch (e) { machines = []; }
+  if (page === "stream" || page === "approvals" || page === "timeline") {
     approvals = await api("/api/approvals");
     if (openId) drawer = (approvals.pending || []).find(g => g.id === openId) || drawer;
   }
@@ -421,7 +500,14 @@ function render() {
   // The policy page holds a form; the 2 s refresh must not wipe what is typed.
   if (page === "policy" && rendered === "policy") return;
   rendered = page;
-  view.className = "content" + (page === "stream" ? "" : " single");
+  renderPlat();
+  view.className = "content" + (page === "stream" ? "" : page === "timeline" ? " tlpage" : " single");
+  if (page === "timeline") {
+    const html = timelineHTML();
+    if (html !== lastHTML) { view.innerHTML = html; lastHTML = html; }
+    bind();
+    return;
+  }
   if (page === "stream") view.innerHTML = streamHTML();
   else if (page === "sessions") {
     const html = openId ? sessionDetailHTML() : sessionsHTML();
@@ -1380,6 +1466,7 @@ function bind() {
   document.querySelectorAll("[data-filter]").forEach(b => b.onclick = () => { filter = b.dataset.filter; refresh(); });
   document.querySelectorAll("[data-page-jump]").forEach(b => b.onclick = () => go(b.dataset.pageJump));
   bindReplay();
+  bindTimeline();
   document.querySelectorAll("[data-act]").forEach(b => b.onclick = async (ev) => {
     ev.stopPropagation();
     await api("/api/approvals/" + b.dataset.id + "/" + b.dataset.act, {method:"POST"});
@@ -1403,6 +1490,238 @@ function bind() {
     boot.audit_ok = !!res.ok;
     $("#foot-audit").textContent = boot.audit_ok ? "通过" : "未通过";
   };
+}
+// ---- 完整时间线: platform status (left), step cards (middle), approvals (right) ----
+let machines = [];
+let tlSessions = [];
+let flow = null;
+let tlTab = "all";
+let tlKey = "";
+let platHTMLCache = "";
+const OS_NAMES = {darwin: "macOS", linux: "Linux", windows: "Windows"};
+function svg(p, cls) { return `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="${cls === undefined ? "ic" : cls}">${p}</svg>`; }
+const IC = {
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+  term: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M13 15h4"/>',
+  flag: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
+  play: '<circle cx="12" cy="12" r="9"/><path d="M10 8.5l5 3.5-5 3.5z"/>',
+  shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
+  laptop: '<rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  check: '<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',
+  x: '<path d="M6 6l12 12M18 6L6 18"/>'
+};
+function agoText(ts) {
+  const d = new Date(ts);
+  if (!ts || Number.isNaN(d.getTime())) return "";
+  const s = (Date.now() - d.getTime()) / 1000;
+  if (s < 60) return "刚刚";
+  if (s < 3600) return Math.floor(s / 60) + " 分钟前";
+  if (s < 86400) return Math.floor(s / 3600) + " 小时前";
+  return mmdd(ts) + " " + hhmm(ts);
+}
+function platHTML() {
+  if (!machines.length) return "";
+  const cur = tlKey;
+  const ms = machines.map(m => {
+    const ags = (m.agents || []).map(a => `<button class="ag ${cur && cur.startsWith(a.client + ":") ? "on" : ""}" data-tl-key="${esc(a.last_session)}" title="${esc(a.last_project || "")}">
+      ${avatar(a.client)}<span><span class="nm">${esc(agentName(a.client))}</span><span class="sub">${a.sessions} 个会话${a.active ? ` · ${a.active} 个未结束` : ""} · ${esc(agoText(a.last_ts))}</span></span>
+      <span class="live ${a.running ? "run" : a.active ? "open" : ""}" title="${a.running ? "有进行中的一轮" : a.active ? "会话未结束" : "没有未结束的会话"}"></span></button>`).join("") || `<div class="note">还没有 agent 会话记录。</div>`;
+    const sub = (OS_NAMES[m.os] || m.os) + " · " + m.arch + (m.local && m.name ? " · " + m.name : "");
+    return `<div class="mach"><div class="mach-h"><span class="os">${svg(IC.laptop, "")}</span><span><b>${esc(m.local ? "本机" : m.name)}</b><small>${esc(sub)}</small></span>
+      <span class="online ${m.sidecar ? "" : "off"}"><span class="dot"></span>${m.sidecar ? "守护中" : "未连接"}</span></div>${ags}</div>`;
+  }).join("");
+  return `<h4>平台状态</h4>${ms}<div class="note">目前只读取本机的审计链；其他机器接入跨平台采集后会出现在这里。</div>`;
+}
+function renderPlat() {
+  const el = $("#plat");
+  if (!el) return;
+  const html = platHTML();
+  if (html !== platHTMLCache) { el.innerHTML = html; platHTMLCache = html; }
+}
+function approvalLabel(at) {
+  return {pending: "待审批", approved: "已批准，等待重试", used: "批准已使用", denied: "审批已拒绝", expired: "审批已过期"}[at.approval_state] || "需要审批";
+}
+function outcomeChip(at) {
+  switch (at.outcome) {
+    case "ok": return `<span class="chip ok">成功</span>`;
+    case "failed": return `<span class="chip fail">失败</span>`;
+    case "denied": return `<span class="chip DENY">已拦截</span>`;
+    case "step_up": return `<span class="chip ${at.approval_state === "denied" || at.approval_state === "expired" ? "DENY" : "STEP_UP"}">${esc(approvalLabel(at))}</span>`;
+    case "observed": return `<span class="chip info">仅记录</span>`;
+    default: return `<span class="chip status done">无结果回执</span>`;
+  }
+}
+const RETRY_WHY = {after_deny: "上次被拦截后重试", after_step_up: "等待审批后重试", after_failure: "上次失败后重试"};
+function stage(label, line, extra, cls) {
+  return `<div class="stage ${cls || ""}"><div class="lb">${label}</div><div><div class="ln">${line}</div>${extra || ""}</div></div>`;
+}
+function ruleChips(d) {
+  return (d.rule_ids || []).filter(x => x !== "R-DEFAULT-ALLOW").map(x => `<span class="chip rule">${esc(x)}</span>`).join("");
+}
+function approvalNote(at) {
+  if (!at.approval_id) return "";
+  const verb = at.approval_use === "consumed" ? "使用了一次性审批" : "申请审批";
+  const rec = at.approval ? ` · 审批回执 <span class="mono">#${at.approval.seq}</span>` : "";
+  return `<div class="why">${verb} <span class="mono">${esc(at.approval_id)}</span>${at.approval_use === "requested" ? "（" + esc(approvalLabel(at)) + "）" : ""}${rec}</div>`;
+}
+function durOf(at) { return at.duration_ms != null ? `<span class="dur">耗时 ${esc(dur(at.duration_ms))}</span>` : ""; }
+function outText(r) {
+  const a = actOf(r);
+  const s = String(a.error || a.output || "").trim();
+  if (!s) return "";
+  const lines = s.split("\n");
+  return `<pre class="mono">${esc(lines.slice(0, 4).join("\n"))}${lines.length > 4 ? "\n…" : ""}</pre>`;
+}
+function resultStage(at) {
+  const r = at.result;
+  if (!r) return stage("结果", at.outcome === "observed" ? `<span class="muted">只收到执行前事件，没有结果回执</span>` : `<span class="muted">没有收到工具结果回执</span>`);
+  const a = actOf(r);
+  const code = a.exit_code != null ? `<span class="muted mono">exit ${a.exit_code}</span>` : "";
+  return stage("结果", `${outcomeChip(at)}${code}${a.interrupted ? `<span class="chip fail">被中断</span>` : ""}${durOf(at)}`, outText(r));
+}
+function blocked(at) { return at.outcome === "denied" || at.outcome === "step_up"; }
+function firstAttemptStages(c, at) {
+  const d = at.decision;
+  let out = d
+    ? stage("决策", `${chips(d)}${d.tier ? `<span class="chip kind">${esc(d.tier)}</span>` : ""}${ruleChips(d)}<span class="muted mono">#${d.seq}</span>`, (d.reason ? `<div class="why">${esc(d.reason)}</div>` : "") + approvalNote(at))
+    : stage("决策", `<span class="muted">没有执行前回执（这个客户端只发送了结果）</span>`);
+  out += stage("执行", blocked(at)
+    ? `<span class="muted">未执行：${at.outcome === "step_up" ? "等待人工审批" : "被策略拦截"}</span>`
+    : (at.result ? `<span class="chip ok">已执行</span><span class="muted">${esc(c.kind || "tool")} · 结果回执</span><span class="muted mono">#${at.result.seq}</span>`
+      : `<span class="chip status done">已放行</span><span class="muted">${at.outcome === "observed" ? "观察模式，执行由客户端决定" : "未收到结果回执"}</span>`));
+  if (!blocked(at)) out += resultStage(at);
+  return out;
+}
+function retryStage(at) {
+  const d = at.decision;
+  const t = (d || at.result || {}).ts;
+  const line = `<span class="chip retry">第 ${at.n} 次</span><span class="muted mono">${esc(when(t))}</span><span>${esc(RETRY_WHY[at.retry_of] || "重试")}</span>${d ? chips(d) : ""}${outcomeChip(at)}${durOf(at)}`;
+  const extra = (d && d.reason ? `<div class="why">${esc(d.reason)}</div>` : "") + approvalNote(at) + (at.outcome === "failed" ? outText(at.result) : "");
+  return stage("重试", line, extra, "retry");
+}
+const AUDIT_STATE = {verified: ["ok", "通过"], pending: ["info", "已写入，待下次校验"], broken: ["fail", "未通过"], unverified: ["status done", "无法校验"]};
+function auditStage(a) {
+  if (!a || !(a.seqs || []).length) return "";
+  const st = AUDIT_STATE[a.state] || AUDIT_STATE.unverified;
+  const seqs = a.seqs.map(s => "#" + s).join(" ");
+  const lo = a.seqs[0], hi = a.seqs[a.seqs.length - 1];
+  return stage("审计存证", `<span class="chip ${st[0]}">${esc(st[1])}</span><button class="btn ghost" data-audit-range="${lo}-${hi}" style="padding:1px 8px;font-size:12px">回执 ${esc(seqs)}</button>`,
+    `<div class="row"><span>签名算法</span><span>${esc(a.algorithm || "未签名")}</span></div>
+     <div class="row"><span>哈希链验证</span><span>${a.state === "verified" ? "与上一条回执的哈希正确链接" : esc(a.detail || st[1])}</span></div>
+     <div class="row"><span>回执哈希</span><span class="mono">${esc((a.hash || "").slice(0, 23))}…</span></div>`, "audit");
+}
+function pendingGrant(id) { return (approvals.pending || []).find(g => g.id === id); }
+function decideButtons(id) {
+  return `<div class="decide"><button class="btn allow" data-act="approve" data-id="${esc(id)}">${svg(IC.check, "")}允许一次</button><button class="btn deny2" data-act="deny" data-id="${esc(id)}">${svg(IC.x, "")}拒绝</button></div>`;
+}
+function toolCardHTML(c) {
+  const first = c.attempts[0], last = c.attempts[c.attempts.length - 1];
+  const tone = last.outcome === "failed" || last.outcome === "denied" ? "bad" : last.outcome === "step_up" ? "warn" : "";
+  const g = last.outcome === "step_up" && last.approval_id && pendingGrant(last.approval_id);
+  const kind = c.kind && c.kind !== "shell" ? `<span class="chip kind">${esc(c.kind)}</span>` : "";
+  let body = firstAttemptStages(c, first);
+  for (const at of c.attempts.slice(1)) body += retryStage(at);
+  body += auditStage(c.audit);
+  return `<div class="fc ${tone} ${g ? "pend" : ""}" id="fc-${c.seq}"><div class="fc-h">${svg(IC.term)}<b>工具调用 · ${esc(c.tool || "?")}</b><span class="t">${esc(when(c.ts))}</span>
+    <span class="right">${kind}${c.retries ? `<span class="chip retry">重试 ${c.retries} 次</span>` : ""}${outcomeChip(last)}</span></div>
+    <div class="sub mono">${esc(c.preview || "")}</div>
+    <div class="stages">${body}</div>${g ? `<div style="margin-left:32px">${decideButtons(g.id)}</div>` : ""}</div>`;
+}
+function eventCardHTML(c) {
+  const e = c.event || {}, a = actOf(e);
+  let icon = IC.flag, title = EVENT_NAMES[e.event_type] || e.event_type || "事件", tag = "", sub = "", tone = "quiet";
+  if (c.type === "prompt") { icon = IC.user; title = "用户请求"; tag = `<span class="chip info">发起</span>`; sub = a.prompt || (a.prompt_chars ? `（提示 ${a.prompt_chars} 字，未记录全文）` : ""); tone = ""; }
+  else if (c.type === "stop") { title = "本轮结束"; sub = a.message || ""; tag = `<span class="chip status turn">完成</span>`; }
+  else if (c.type === "start") { icon = IC.play; title = "会话开始"; sub = [a.source, a.model].filter(Boolean).join(" · "); }
+  else if (c.type === "end") { title = "会话结束"; sub = a.reason || ""; }
+  if (sub.length > 280) sub = sub.slice(0, 280) + "…";
+  return `<div class="fc ${tone}"><div class="fc-h">${svg(icon)}<b>${esc(title)}</b><span class="t">${esc(when(c.ts))}</span><span class="right">${tag}<span class="muted mono">#${c.seq}</span></span></div>
+    ${sub ? `<div class="sub">${esc(sub)}</div>` : ""}</div>`;
+}
+function tlCards() {
+  const cards = (flow && flow.cards) || [];
+  if (tlTab === "tools") return cards.filter(c => c.type === "tool");
+  if (tlTab === "issues") return cards.filter(c => c.type === "tool" && (c.retries || c.outcome !== "ok"));
+  return cards;
+}
+function chainPill(ch) {
+  if (!ch) return "";
+  if (ch.no_key) return `<span class="lf-pill warn">${svg(IC.shield, "")}本地优先 · 无法校验审计链</span>`;
+  if (!ch.ok) return `<span class="lf-pill bad">${svg(IC.shield, "")}审计链在 #${ch.break_seq || "?"} 未通过</span>`;
+  return `<span class="lf-pill">${svg(IC.shield, "")}本地优先 · 审计链通过 ${ch.count} 条</span>`;
+}
+function timelineHTML() {
+  const sel = tlSessions.slice(0, 40).map(s => `<option value="${esc(s.key)}" ${s.key === tlKey ? "selected" : ""}>${esc(agentName(s.client))} · ${esc(s.project || s.session_id)} · ${esc(mmdd(s.last_ts) + " " + hhmm(s.last_ts))}</option>`).join("");
+  let mid;
+  if (!tlKey) mid = `<p class="muted">还没有会话记录。安装钩子后，agent 的每一步（请求、决策、执行、结果、重试、审计）会出现在这里。</p>`;
+  else if (!flow) mid = `<p class="muted">加载中…</p>`;
+  else if (flow.error) mid = `<p class="badtext">${esc(flow.error)}</p>`;
+  else {
+    const cs = tlCards();
+    const s = flow.session || {};
+    const seqs = (flow.cards || []).map(c => c.seq).filter(Boolean);
+    const counts = {all: (flow.cards || []).length, tools: (flow.cards || []).filter(c => c.type === "tool").length, issues: (flow.cards || []).filter(c => c.type === "tool" && (c.retries || c.outcome !== "ok")).length};
+    mid = `<div class="tl-head"><h1>会话 #${esc(String(s.session_id || "").slice(0, 18))}</h1>
+        <span class="meta">${esc(agentName(s.client))}${s.project ? " · " + esc(s.project) : ""}${s.model ? " · " + esc(s.model) : ""}</span>${statusChip(s.status)}${chainPill(flow.chain)}</div>
+      <div class="tabs">
+        <button data-tl-tab="all" class="${tlTab === "all" ? "on" : ""}">完整时间线 <span class="muted">${counts.all}</span></button>
+        <button data-tl-tab="tools" class="${tlTab === "tools" ? "on" : ""}">决策 <span class="muted">${counts.tools}</span></button>
+        <button data-tl-tab="issues" class="${tlTab === "issues" ? "on" : ""}">拦截 / 失败 / 重试 <span class="muted">${counts.issues}</span></button>
+        ${seqs.length ? `<button data-audit-range="${Math.min(...seqs)}-${Math.max(...seqs)}">审计日志</button>` : ""}
+      </div>
+      <div class="flow">${cs.map(c => c.type === "tool" ? toolCardHTML(c) : eventCardHTML(c)).join("") || `<p class="muted">这个视图里没有步骤。</p>`}</div>
+      <div class="tl-foot">${svg(IC.lock, "")} 所有记录只保存在本机，每条回执用 Ed25519 签名并接入哈希链，可随时校验。</div>`;
+  }
+  return `<section>${banner()}<div class="tl-head" style="margin-bottom:6px"><span class="meta">完整时间线</span>${sel ? `<select id="tl-sel">${sel}</select>` : ""}</div>${mid}</section>${apanelHTML()}`;
+}
+function expiresText(g) {
+  const d = new Date(g.expires);
+  if (!g.expires || Number.isNaN(d.getTime())) return "";
+  const m = Math.round((d.getTime() - Date.now()) / 60000);
+  return m > 0 ? `${m} 分钟后过期` : "即将过期";
+}
+function apanelHTML() {
+  const pend = approvals.pending || [];
+  const org = approvals.origins || {};
+  const cards = pend.map(g => {
+    const o = org[g.id] || {};
+    const client = g.client || o.client;
+    return `<div class="ap"><div class="ap-h">${avatar(client)}<b>${esc(agentName(client))}</b><span class="t">${esc(when(o.ts))}</span><span class="chip STEP_UP">待审批</span></div>
+      <div class="tt">${esc(g.tool || "工具调用")}</div>
+      <div class="cmd">${esc(g.command || g.tool)}</div>
+      <dl><dt>策略</dt><dd>${chip(g.decision || "STEP_UP")}<span class="arrow">→</span>${chip(g.enforced || "DENY")}${o.tier ? ` <span class="chip kind">${esc(o.tier)}</span>` : ""}</dd>
+        ${g.reason ? `<dt>原因</dt><dd>${esc(g.reason)}</dd>` : ""}
+        ${(o.rule_ids || []).length ? `<dt>规则</dt><dd class="mono">${esc(o.rule_ids.join(", "))}</dd>` : ""}
+        ${o.cwd ? `<dt>项目</dt><dd class="mono">${esc(tilde(o.cwd))}</dd>` : ""}
+        <dt>审批号</dt><dd class="mono">${esc(g.id)}${o.seq ? ` · 回执 #${o.seq}` : ""}</dd>
+        ${expiresText(g) ? `<dt>时限</dt><dd>${esc(expiresText(g))}</dd>` : ""}</dl>
+      ${decideButtons(g.id)}
+      ${o.session_key ? `<button class="jump" data-tl-key="${esc(o.session_key)}" data-tl-seq="${o.seq || ""}">在时间线中查看 →</button>` : ""}</div>`;
+  }).join("") || `<div class="ap"><p class="muted" style="margin:0">没有待审批的调用。策略判为 STEP_UP 的高风险调用会出现在这里。</p></div>`;
+  const ro = boot.readonly ? `<p class="policy-note">${svg(IC.lock, "")}<span>只读观察台：不能批准或拒绝，请在本机控制台操作。</span></p>` : "";
+  return `<div class="apanel"><h2>待审批的高风险调用 ${pend.length ? `<span class="badge">${pend.length}</span>` : ""}</h2>${ro}${cards}
+    <p class="policy-note">${svg(IC.clock, "")}<span>“允许一次”只对这一组参数放行一次，并写入 approval.granted 回执；agent 需要重试同一调用。未批准的调用保持拦截，到期作废。</span></p></div>`;
+}
+function bindTimeline() {
+  document.querySelectorAll("[data-tl-key]").forEach(b => b.onclick = () => {
+    const seq = b.dataset.tlSeq;
+    location.hash = "#/timeline/" + encodeURIComponent(b.dataset.tlKey);
+    if (seq) setTimeout(() => { const el = $("#fc-" + seq); if (el) el.scrollIntoView({block: "center"}); }, 600);
+  });
+  document.querySelectorAll("[data-tl-tab]").forEach(b => b.onclick = () => { tlTab = b.dataset.tlTab; render(); });
+  document.querySelectorAll("[data-audit-range]").forEach(b => b.onclick = () => { location.hash = "#/audit/" + b.dataset.auditRange; });
+  const sel = $("#tl-sel");
+  if (sel) sel.onchange = () => { location.hash = "#/timeline/" + encodeURIComponent(sel.value); };
+}
+async function loadTimeline() {
+  tlSessions = (await api("/api/sessions")).sessions || [];
+  const want = openId ? decodeURIComponent(openId) : ((tlSessions[0] || {}).key || "");
+  if (want !== tlKey) { flow = null; tlKey = want; }
+  if (!tlKey) { flow = null; return; }
+  try { flow = await api("/api/sessions/" + encodeURIComponent(tlKey) + "/flow"); }
+  catch (e) { flow = {error: String(e.message || e)}; }
 }
 function go(p) { page = p; openId = ""; location.hash = "#/" + p; drawer = null; refresh(); }
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => {

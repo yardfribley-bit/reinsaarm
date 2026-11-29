@@ -271,6 +271,8 @@ func (s *Server) sessionDetail(w http.ResponseWriter, r *http.Request) {
 	turns := buildTurns(items, sum.Ended, sum.CWD, o)
 	applyTurns(sum, turns)
 	switch sub {
+	case "flow":
+		s.sessionFlow(w, sum, key)
 	case "":
 		writeJSON(w, map[string]any{"session": sum, "items": items, "turns": turns, "policy": s.replayPolicy()})
 	case "turns":

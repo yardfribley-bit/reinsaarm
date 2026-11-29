@@ -180,6 +180,9 @@ func TestObserverAccess(t *testing.T) {
 		{name: "other site", method: http.MethodGet, path: "/", site: "cross-site", status: http.StatusForbidden},
 		{name: "other origin scheme", method: http.MethodPost, path: "/api/audit/verify", origin: "https://" + address, status: http.StatusForbidden},
 		{name: "approval", method: http.MethodPost, path: "/api/approvals/abc/approve", status: http.StatusForbidden},
+		{name: "approval deny", method: http.MethodPost, path: "/api/approvals/abc/deny", status: http.StatusForbidden},
+		{name: "timeline page", method: http.MethodGet, path: "/", site: "none", status: http.StatusOK, body: "完整时间线"},
+		{name: "agent status", method: http.MethodGet, path: "/api/agents", site: "same-origin", origin: "http://" + address, status: http.StatusOK, body: `"machines"`},
 		{name: "policy edit", method: http.MethodPost, path: "/api/policy/mcp-rules", status: http.StatusForbidden},
 		{name: "unlisted method", method: http.MethodPut, path: "/api/audit/verify", status: http.StatusForbidden},
 	} {

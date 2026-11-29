@@ -243,6 +243,60 @@ links: `#/sessions/<key>/<turn>/<seq>`, `#/audit/<from>-<to>`,
 `#/policy/new-mcp-rule` (from "为这类 MCP 新建规则": a YAML snippet to copy that
 can simulate it; it never writes the profile).
 
+## 完整时间线 (timeline)
+
+The console's default page. It reads the same receipts as 会话 and adds no
+new receipt types.
+
+- **Left, 平台状态** (`GET /api/agents`): `{machines: [{id, name, os, arch,
+  local, sidecar, agents: [{client, sessions, active, running, last_ts,
+  last_session, last_status, last_project}]}]}`. Today the console reads
+  only the local ledger, so there is one machine (`local: true`). Other
+  machines need cross-platform collection first; nothing is shown for them.
+  Clicking an agent opens its latest session.
+- **Middle, cards** (`GET /api/sessions/{key}/flow`): `{session, cards,
+  chain}`. A tool card has `tool`, `kind`, `preview`, `digest`, `attempts`,
+  `retries`, `outcome`, and `audit`. Each attempt has `n`, `decision`,
+  `result`, `outcome` (`ok`, `failed`, `denied`, `step_up`, `observed`,
+  `no_result`), `retry_of`, `approval_id`, `approval_use` (`requested` /
+  `consumed`), `approval_state` (`pending`, `approved`, `used`, `denied`,
+  `expired`), `approval` (the `approval.granted` / `approval.denied`
+  receipt), and `duration_ms`. Prompt, stop, and session start/end are
+  their own cards. Tabs: 完整时间线, 决策 (tool cards only), 拦截 / 失败 / 重试,
+  and 审计日志 (the session's seq range on 审计链). Deep link:
+  `#/timeline/<key>`.
+- **Right, 待审批的高风险调用**: `GET /api/approvals` plus `origins`
+  (`{approval_id: {session_key, client, seq, ts, cwd, tier, rule_ids}}`,
+  from the receipt that asked for the approval). 允许一次 / 拒绝 use the
+  existing `POST /api/approvals/{id}/approve|deny`, the same path as
+  `reinsaarm approve`. There is no separate step-up action: STEP_UP is the
+  decision that asks for this one-time approval. On the `--observer-ip`
+  console the buttons are hidden and the endpoints stay forbidden.
+
+### Retry rule
+
+Within one session (client + session id), a tool call is a retry of an
+earlier one when both have the same non-empty `action_digest` and the
+earlier attempt did not succeed: enforced DENY or DEFER, decision STEP_UP,
+or a `tool.result` that reported failure (`success: false`, a non-zero exit
+code, an interruption, or failure text in output without an exit code). A
+successful attempt closes the chain, so the same command later starts a new
+card. The digest covers the tool, the normalized command, paths, and hosts,
+so a changed command (for example a retry with fewer privileges) is a new
+card; ReinsAARM does not guess that two different commands are related. When
+the sidecar consumes a one-time approval it writes the approval id into the
+receipt reason; that id links the retry to the approval and its receipt.
+The card sits at the first attempt's time; each retry row shows its own time.
+
+### Audit verification on a card
+
+`chain` is one `ledger.Verify` run made just before the receipts are read.
+Verify walks the chain in order (hash, `prev_hash` link, identity, Ed25519
+signature) and stops at the first problem, so a card is 通过 when all of its
+receipts come before that problem, 未通过 when one is at or after it, 已写入，待下次校验
+when a receipt was appended after the check, and 无法校验 when there is no
+public key.
+
 ## Live check (macOS, 2026-11-15)
 
 Throwaway project and separate state directory (`~/rmon`), separate sidecar

@@ -127,6 +127,8 @@ Besides deciding, the hooks can record what a session did: the user's prompt (a 
 
 ![Console sessions page: a live Codex 0.151 session](docs/img/activity-codex-live.png)
 
+The console opens on **完整时间线**: platform status on the left (this machine, its sidecar, and each agent's sessions), one card per step in the middle (decision → execution → result → retries → audit verification), and pending high-risk calls with large 允许一次 / 拒绝 buttons on the right. A repeated call counts as a retry only when the same session sends the same `action_digest` after a deny, a STEP_UP, or a reported failure. See [docs/activity.md](docs/activity.md#完整时间线-timeline).
+
 ## How it works
 
 ```mermaid
@@ -235,6 +237,6 @@ ReinsAARM 是给编程 Agent 用的本机运行时安全层。它在 Codex CLI�
 
 文件读写、网络请求和 MCP 调用会先归一成统一的动作模型，凭据路径和外发网络规则对所有工具都生效，MCP 还可以按 server / tool 名配规则。`reinsaarm policy test`（控制台策略页也有测试框）可以在不执行、不写回执的情况下看某条命令或调用在当前策略下的结果。
 
-钩子还会记录会话活动：用户提示（默认只存打码后的摘要）、每次工具调用的决定和执行结果（退出码、输出摘要、改动的文件、耗时）、Agent 何时结束。这些是同一条签名哈希链里的新回执类型，记录用的钩子永远不拦截。控制台的「会话」页按会话显示时间线，详见 [docs/activity.md](docs/activity.md)。
+钩子还会记录会话活动：用户提示（默认只存打码后的摘要）、每次工具调用的决定和执行结果（退出码、输出摘要、改动的文件、耗时）、Agent 何时结束。这些是同一条签名哈希链里的新回执类型，记录用的钩子永远不拦截。控制台的「会话」页按会话显示时间线，详见 [docs/activity.md](docs/activity.md)。控制台默认打开「完整时间线」：左侧是平台与 agent 状态，中间按「决策 → 执行 → 结果 → 重试 → 审计存证」显示每一步，右侧是待审批的高风险调用（允许一次 / 拒绝）。
 
 目前只有 Codex 0.151 在 macOS 上做过实机验收。需求说明见 [docs/PRD-dev-agent.md](docs/PRD-dev-agent.md)，验收报告见 [docs/acceptance/2026-11-15-codex-0.151.md](docs/acceptance/2026-11-15-codex-0.151.md)。

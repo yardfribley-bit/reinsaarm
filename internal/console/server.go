@@ -151,6 +151,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/api/health", s.health)
 	mux.HandleFunc("/api/sessions", s.sessions)
 	mux.HandleFunc("/api/sessions/", s.sessionDetail)
+	mux.HandleFunc("/api/agents", s.agents)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if s.cfg.ObserverIP != "" {
 			if !s.observerAllowed(r) {
@@ -446,7 +447,7 @@ func (s *Server) approvals(w http.ResponseWriter, r *http.Request) {
 		}
 		pending = append(pending, g)
 	}
-	writeJSON(w, map[string]any{"pending": pending, "resolved": resolved})
+	writeJSON(w, map[string]any{"pending": pending, "resolved": resolved, "origins": s.approvalOrigins(pending)})
 }
 
 func (s *Server) approvalAction(w http.ResponseWriter, r *http.Request) {
